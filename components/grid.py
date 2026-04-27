@@ -1,4 +1,5 @@
 import feffery_leaflet_components as flc
+import numpy as np
 from dash import html
 from feffery_dash_utils.style_utils import style
 
@@ -9,35 +10,41 @@ def return_grid(rows=20, cols=20):
     :param rows: 行数 (对应 Y 轴的格子数)
     :param cols: 列数 (对应 X 轴的格子数)
     """
-    rects = []
-    
     min_x, max_x = -cols // 2, cols // 2 + (cols % 2)
     min_y, max_y = -rows // 2, rows // 2 + (rows % 2)
 
-    # 遍历生成所有格子的矩形配置
-    for x in range(min_x, max_x):
-        for y in range(min_y, max_y):
-            rects.append(
-                {
-                    "type": "rectangle",
-                    "id": {"type": "grid-rect", "index": f"{x}_{y}"},
-                    "bounds": {
-                        "minx": x,
-                        "maxx": x + 1,
-                        "miny": y,
-                        "maxy": y + 1
-                    },
-                    "pathOptions": {
-                        "color": "gray",
-                        "weight": 1,
-                        # "dashArray": "5, 2, 5",
-                        "fillColor": "transparent",
-                        "fillOpacity": 0.1,
-                        "className": "grid-hover-style"
-                    }
-                }
-            )
-    return rects
+    # 使用 numpy meshgrid 向量化生成坐标点
+    x_coords, y_coords = np.meshgrid(
+        np.arange(min_x, max_x),
+        np.arange(min_y, max_y),
+        indexing="ij"
+    )
+    
+    # 将二维数组展平，提升遍历速度
+    x_flat = x_coords.ravel()
+    y_flat = y_coords.ravel()
+
+    # 列表推导式批量生成配置，速度远快于 append
+    return [
+        {
+            "type": "rectangle",
+            "id": {"type": "grid-rect", "index": f"{x}_{y}"},
+            "bounds": {
+                "minx": int(x),
+                "maxx": int(x + 1),
+                "miny": int(y),
+                "maxy": int(y + 1)
+            },
+            "pathOptions": {
+                "color": "gray",
+                "weight": 1,
+                "fillColor": "transparent",
+                "fillOpacity": 0.1,
+                "className": "grid-hover-style"
+            }
+        }
+        for x, y in zip(x_flat, y_flat)
+    ]
 
 def create_rectangle(config):
     """

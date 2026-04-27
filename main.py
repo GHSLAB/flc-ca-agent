@@ -31,12 +31,6 @@ app.layout = html.Div(
     style=style(height="100vh", position="relative", margin="0", padding="0"),
 )
 
-
-@app.callback(Output("debug-panel", "visible"), Input("debug-panel-switch", "checked"))
-def toggle_debug_panel(checked):
-    return checked
-
-
 # 注册所有回调
 register_all_callbacks(app)
 

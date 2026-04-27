@@ -6,7 +6,6 @@ from configs import PanelConfig
 def render_panel():
     return fac.AntdCol(  # Panel
         [
-            html.Div(id="message-container"),
             dcc.Store(id="panel-params-cache", storage_type="local"),
             dcc.Store(id="sim-auto-stop-signal", data=False),
             fac.AntdSpace(
