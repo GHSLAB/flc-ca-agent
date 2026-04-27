@@ -1,5 +1,5 @@
 import dash
-from dash import html, dcc, set_props
+from dash import html, dcc, Input, Output, State
 import feffery_antd_components as fac
 import feffery_leaflet_components as flc
 from feffery_dash_utils.style_utils import style
@@ -54,11 +54,14 @@ def render_graphics():
 
 app.layout = html.Div(
     [
+        html.Div(id="message-container"),
         fac.AntdRow(
             [
                 fac.AntdCol(  # Panel
                     [
+                        html.Div(id="message-container"),
                         dcc.Store(id="panel-params-cache", storage_type="local"),
+                        dcc.Store(id="sim-auto-stop-signal", data=False),
                         fac.AntdSpace(
                             [
                                 fac.AntdTitle("Game of Life", level=4),
@@ -108,6 +111,8 @@ app.layout = html.Div(
                                 fac.AntdButton(
                                     "生成网格", id="generate-grid", type="primary"
                                 ),
+                                fac.AntdButton("重置参数", id="reset-simulation"),
+                                fac.AntdDivider("模拟参数"),
                                 fac.AntdText(
                                     "时间间隔 (s)", style=style(fontWeight="bold")
                                 ),
@@ -122,17 +127,23 @@ app.layout = html.Div(
                                     },
                                     style=style(width="100%", paddingBottom="20px"),
                                 ),
-                                fac.AntdButton(
-                                    "重置参数", id="reset-simulation", type="primary"
+                                fac.AntdCheckbox(
+                                    id="auto-stop", label="自动停止", checked=True
                                 ),
-                                fac.AntdDivider(),
                                 fac.AntdButton(
                                     "开始模拟", id="start-simulation", type="primary"
+                                ),
+                                fac.AntdDivider("开发选项"),
+                                fac.AntdSwitch(
+                                    id="debug-panel-switch",
+                                    checked=True,
+                                    checkedChildren="Debug",
+                                    unCheckedChildren="Debug",
                                 ),
                             ],
                             direction="vertical",
                             style=style(width="calc(100% - 30px)", height="100%"),
-                        )
+                        ),
                     ],
                     span=5,
                     style=style(padding="15px"),
@@ -190,42 +201,57 @@ app.layout = html.Div(
                             style=style(height="100%"),
                         ),
                     ],
-                    span=14,
-                ),
-                fac.AntdCol(
-                    [
-                        html.H3(
-                            "地图对应的 0/1 数据矩阵", style={"textAlign": "center"}
-                        ),
-                        dcc.Store(id="grid-matrix-data"),
-                        html.Pre(
-                            id="matrix-viewer",
-                            style=style(
-                                backgroundColor="#2d2d2d",
-                                color="#f8f8f2",
-                                padding="20px",
-                                borderRadius="5px",
-                                overflowX="auto",
-                                maxHeight="80vh",
-                                overflowY="auto",
-                                fontSize="14px",
-                                fontFamily="Consolas, monospace",
-                            ),
-                        ),
-                    ],
-                    span=5,
-                    style=style(padding="20px"),
+                    span=19,
                 ),
             ],
-            style=style(height="90%"),
+            style=style(height="100%"),
         ),
-        html.Div(
-            id="map_listener_viewer",
-            style=style(height="10%", fontSize="16px", fontFamily="sans-serif"),
+        fac.AntdDrawer(
+            id="debug-panel",
+            title="开发调试面板",
+            placement="right",
+            width=500,
+            mask=False,
+            visible=True,
+            children=[
+                html.H3(
+                    "地图对应的 0/1 数据矩阵", style={"textAlign": "center"}
+                ),
+                dcc.Store(id="grid-matrix-data"),
+                html.Pre(
+                    id="matrix-viewer",
+                    style=style(
+                        backgroundColor="#2d2d2d",
+                        color="#f8f8f2",
+                        padding="20px",
+                        borderRadius="5px",
+                        overflowX="auto",
+                        maxHeight="70vh",
+                        overflowY="auto",
+                        fontSize="14px",
+                        fontFamily="Consolas, monospace",
+                    ),
+                ),
+                html.Div(
+                    id="map_listener_viewer",
+                    style=style(
+                        height="10%", fontSize="16px", fontFamily="sans-serif", marginTop="10px"
+                    ),
+                ),
+            ]
         ),
     ],
     style=style(height="100vh", position="relative", margin="0", padding="0"),
 )
+
+
+@app.callback(
+    Output("debug-panel", "visible"),
+    Input("debug-panel-switch", "checked")
+)
+def toggle_debug_panel(checked):
+    return checked
+
 
 # 注册所有回调
 register_all_callbacks(app)

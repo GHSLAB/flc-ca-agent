@@ -33,7 +33,8 @@ def register_grid_callbacks(app):
         [
             Output("grid-layer", "children"),
             Output("sim-step-store", "data"),
-            Output("step-display", "children")
+            Output("step-display", "children"),
+            Output("sim-auto-stop-signal", "data")
         ],
         [
             Input("grid-col", "value"),
@@ -45,16 +46,17 @@ def register_grid_callbacks(app):
             State("random-seed", "value"),
             State("random-density", "value"),
             State("grid-matrix-data", "data"),
-            State("sim-step-store", "data")
+            State("sim-step-store", "data"),
+            State("auto-stop", "checked")
         ]
     )
-    def update_grid_size(cols, rows, gen_clicks, n_intervals, seed, density, matrix_data, current_step):
+    def update_grid_size(cols, rows, gen_clicks, n_intervals, seed, density, matrix_data, current_step, auto_stop):
         """
         根据滑块控制动态生成网格矩阵，并支持根据随机种子和密度生成随机方块，
         以及处理生命游戏模拟步进更新。
         """
         if cols is None or rows is None:
-            return dash.no_update, dash.no_update, dash.no_update
+            return dash.no_update, dash.no_update, dash.no_update, dash.no_update
             
         triggered_id = dash.ctx.triggered_id
         
@@ -62,6 +64,7 @@ def register_grid_callbacks(app):
         configs = return_grid(rows=rows, cols=cols)
         
         step_val = current_step if current_step is not None else 0
+        stop_signal = dash.no_update
         
         if triggered_id == "generate-grid":
             step_val = 0  # 重新生成网格时，重置步数为0
@@ -101,6 +104,7 @@ def register_grid_callbacks(app):
             min_y, max_y = -rows // 2, rows // 2 + (rows % 2)
             
             idx = 0
+            is_all_zero = True
             for x in range(min_x, max_x):
                 for y in range(min_y, max_y):
                     row_idx = max_y - y
@@ -111,10 +115,16 @@ def register_grid_callbacks(app):
                         if is_alive:
                             configs[idx]["pathOptions"]["fillColor"] = "red"
                             configs[idx]["pathOptions"]["fillOpacity"] = 0.5
+                            is_all_zero = False
                         else:
                             configs[idx]["pathOptions"]["fillColor"] = "transparent"
                             configs[idx]["pathOptions"]["fillOpacity"] = 0.1
                     idx += 1
+            
+            if auto_stop and is_all_zero:
+                # 触发终止信号，并传递结束时的步数
+                stop_signal = step_val
+                
         elif triggered_id in ("grid-col", "grid-row"):
              # 当修改行列数时，重置步数
              step_val = 0
@@ -123,7 +133,7 @@ def register_grid_callbacks(app):
         for config in configs:
             all_rects.extend(create_rectangle(config))
             
-        return all_rects, step_val, f"当前步数: {step_val}"
+        return all_rects, step_val, f"当前步数: {step_val}", stop_signal
 
     @app.callback(
         [
