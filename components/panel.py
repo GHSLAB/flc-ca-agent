@@ -1,6 +1,7 @@
 from dash import html, dcc
 import feffery_antd_components as fac
 from feffery_dash_utils.style_utils import style
+from configs import PanelConfig
 
 def render_panel():
     return fac.AntdCol(  # Panel
@@ -18,10 +19,10 @@ def render_panel():
                     fac.AntdSlider(
                         id="grid-col",
                         min=1,
-                        max=20,
+                        max=PanelConfig.grid_slider_max,
                         step=1,
                         value=10,
-                        marks={i: str(i) for i in [1, 5, 10, 15, 20]},
+                        marks={i: str(i) for i in PanelConfig.grid_slider_marks},
                         style=style(width="100%", paddingBottom="20px"),
                     ),
                     fac.AntdText(
@@ -30,10 +31,10 @@ def render_panel():
                     fac.AntdSlider(
                         id="grid-row",
                         min=1,
-                        max=20,
+                        max=PanelConfig.grid_slider_max,
                         step=1,
                         value=10,
-                        marks={i: str(i) for i in [1, 5, 10, 15, 20]},
+                        marks={i: str(i) for i in PanelConfig.grid_slider_marks},
                         style=style(width="100%", paddingBottom="20px"),
                     ),
                     fac.AntdText(

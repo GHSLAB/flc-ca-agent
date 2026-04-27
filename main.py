@@ -11,18 +11,9 @@ from components import (
     render_map_panel,
 )
 from callbacks import register_all_callbacks
+from configs import MapConfig
 
 app = dash.Dash(__name__, backend="fastapi")
-
-
-class MapConfig:
-    init_center: dict = {"lng": 0, "lat": 0}
-    init_zoom: int = 5
-
-
-# ==============================================================================
-# 应用布局构建
-# ==============================================================================
 
 
 app.layout = html.Div(

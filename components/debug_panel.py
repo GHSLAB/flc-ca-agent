@@ -7,9 +7,9 @@ def render_debug_panel():
         id="debug-panel",
         title="开发调试面板",
         placement="right",
-        width=500,
+        width=600,
         mask=False,
-        visible=True,
+        visible=False,
         children=[
             html.H3(
                 "地图对应的 0/1 数据矩阵", style={"textAlign": "center"}
