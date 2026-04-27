@@ -1,0 +1,10 @@
+/* assets/style.css */
+path.grid-hover-style {
+    transition: fill-opacity 0.2s, fill 0.2s;
+    cursor: pointer;
+}
+
+path.grid-hover-style:hover {
+    fill: #ffd700 !important; /* 金黄色 */
+    fill-opacity: 0.6 !important;
+}
