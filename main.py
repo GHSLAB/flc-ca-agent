@@ -4,7 +4,7 @@ import feffery_antd_components as fac
 import feffery_leaflet_components as flc
 from feffery_dash_utils.style_utils import style
 
-from components.grid import return_grid, create_rectangle
+from components.grid import create_rectangle
 from components.axes import return_axes, create_polyline, create_circle
 from callbacks import register_all_callbacks
 
@@ -22,8 +22,6 @@ class MapConfig:
 
 # config配置各个图形的坐标、大小、颜色、形状
 GRAPHICS_CONFIG = [
-    # GRID 网格
-    *return_grid(),
     # 坐标轴和原点
     *return_axes(),
 ]
@@ -56,30 +54,143 @@ def render_graphics():
 
 app.layout = html.Div(
     [
-        # 缓存地图中心、缩放状态
-        dcc.Store(id="map-state-cache", storage_type="local"),
-        fac.AntdButton(
-            "重置地图状态",
-            id="clear-state-cache",
-            type="primary",
-            style=style(position="absolute", top="10px", right="10px", zIndex=1000),
-        ),
-        flc.LeafletMap(
-            # 调用模板中的渲染函数，传入配置
-            children=[
-                flc.LeafletMapAction(id="map-action"),
-                flc.LeafletMapListener(
-                    id="map_listener", debug=False, initUpdate=False
+        fac.AntdRow(
+            [
+                fac.AntdCol(  # Panel
+                    [
+                        fac.AntdSpace(
+                            [
+                                fac.AntdText(
+                                    "网格列数 (Columns)", style=style(fontWeight="bold")
+                                ),
+                                fac.AntdSlider(
+                                    id="grid-col",
+                                    min=1,
+                                    max=20,
+                                    step=1,
+                                    value=10,
+                                    marks={i: str(i) for i in [1, 5, 10, 15, 20]},
+                                    style=style(width="100%", paddingBottom="20px"),
+                                ),
+                                fac.AntdText(
+                                    "网格行数 (Rows)", style=style(fontWeight="bold")
+                                ),
+                                fac.AntdSlider(
+                                    id="grid-row",
+                                    min=1,
+                                    max=20,
+                                    step=1,
+                                    value=10,
+                                    marks={i: str(i) for i in [1, 5, 10, 15, 20]},
+                                    style=style(width="100%", paddingBottom="20px"),
+                                ),
+                                fac.AntdText(
+                                    "随机种子", style=style(fontWeight="bold")
+                                ),
+                                fac.AntdInput(id="random-seed"),
+                                fac.AntdText(
+                                    "随机密度", style=style(fontWeight="bold")
+                                ),
+                                fac.AntdSlider(
+                                    id="random-density",
+                                    min=0,
+                                    max=1,
+                                    step=0.1,
+                                    value=0.2,
+                                    marks={
+                                        i / 10: str(i / 10) for i in range(0, 11, 2)
+                                    },
+                                    style=style(width="100%", paddingBottom="20px"),
+                                ),
+                                fac.AntdButton(
+                                    "生成网格", id="generate-grid", type="primary"
+                                ),
+                                fac.AntdText(
+                                    "时间间隔 (s)", style=style(fontWeight="bold")
+                                ),
+                                fac.AntdSlider(
+                                    id="time-interval",
+                                    min=0.5,
+                                    max=2.0,
+                                    step=0.5,
+                                    value=0.5,
+                                    marks={
+                                        i / 10: f"{i / 10}s" for i in range(5, 21, 5)
+                                    },
+                                    style=style(width="100%", paddingBottom="20px"),
+                                ),fac.AntdDivider(),
+                                fac.AntdButton(
+                                    "开始模拟", id="start-simulation", type="primary"
+                                ),
+                            ],
+                            direction="vertical",
+                            style=style(width="calc(100% - 30px)", height="100%"),
+                        )
+                    ],
+                    span=4,
+                    style=style(padding="15px"),
                 ),
-                *render_graphics(),
+                fac.AntdCol(
+                    [  # 缓存地图中心、缩放状态
+                        dcc.Store(id="map-state-cache", storage_type="local"),
+                        fac.AntdButton(
+                            "重置地图状态",
+                            id="clear-state-cache",
+                            type="primary",
+                            style=style(
+                                position="absolute",
+                                top="10px",
+                                right="10px",
+                                zIndex=1000,
+                            ),
+                        ),
+                        flc.LeafletMap(
+                            # 调用模板中的渲染函数，传入配置
+                            children=[
+                                flc.LeafletMapAction(id="map-action"),
+                                flc.LeafletMapListener(
+                                    id="map_listener", debug=False, initUpdate=False
+                                ),
+                                *render_graphics(),
+                                flc.LeafletFeatureGroup(id="grid-layer"),
+                            ],
+                            id="map",
+                            # 地图基础配置
+                            crs="simple",
+                            zoomControl=True,
+                            doubleClickZoom=False,
+                            maxZoom=10,
+                            minZoom=1,
+                            style=style(height="100%"),
+                        ),
+                    ],
+                    span=12,
+                ),
+                fac.AntdCol(
+                    [
+                        html.H3(
+                            "地图对应的 0/1 数据矩阵", style={"textAlign": "center"}
+                        ),
+                        dcc.Store(id="grid-matrix-data"),
+                        html.Pre(
+                            id="matrix-viewer",
+                            style=style(
+                                backgroundColor="#2d2d2d",
+                                color="#f8f8f2",
+                                padding="20px",
+                                borderRadius="5px",
+                                overflowX="auto",
+                                maxHeight="80vh",
+                                overflowY="auto",
+                                fontSize="14px",
+                                fontFamily="Consolas, monospace",
+                            ),
+                        ),
+                    ],
+                    span=8,
+                    style=style(padding="20px"),
+                ),
             ],
-            id="map",
-            # 地图基础配置
-            crs="simple",
-            zoomControl=True,
-            doubleClickZoom=False,
-            maxZoom=10,
-            minZoom=1,
             style=style(height="90%"),
         ),
         html.Div(

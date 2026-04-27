@@ -3,8 +3,14 @@ path.grid-hover-style {
     transition: fill-opacity 0.2s, fill 0.2s;
     cursor: pointer;
 }
-
 path.grid-hover-style:hover {
-    fill: #ffd700 !important; /* 金黄色 */
+    fill: #ffd700 !important;
     fill-opacity: 0.6 !important;
+}
+
+.matrix-cell-hover {
+    cursor: pointer;
+}
+.matrix-cell-hover:hover {
+    background-color: #ffd700 !important;
 }

@@ -1,4 +1,6 @@
 import feffery_leaflet_components as flc
+from dash import html
+from feffery_dash_utils.style_utils import style
 
 def return_grid(rows=20, cols=20):
     """
@@ -51,3 +53,41 @@ def create_rectangle(config):
             nClicks=0,
         )
     ]
+
+def return_html_matrix(rows=20, cols=20):
+    """
+    返回与地图网格对应的 HTML 矩阵布局
+    """
+    min_x, max_x = -cols // 2, cols // 2 + (cols % 2)
+    min_y, max_y = -rows // 2, rows // 2 + (rows % 2)
+
+    matrix_cells = []
+    # HTML 从上到下渲染，而地图 Y 轴从下到上，因此对 y 进行反向遍历
+    for y in reversed(range(min_y, max_y)):
+        for x in range(min_x, max_x):
+            matrix_cells.append(
+                html.Div(
+                    id={"type": "matrix-cell", "index": f"{x}_{y}"},
+                    className="matrix-cell-hover",
+                    style=style(
+                        width="100%",
+                        paddingBottom="100%",  # 保持正方形
+                        border="1px solid #ccc",
+                        backgroundColor="transparent",
+                        transition="background-color 0.2s"
+                    ),
+                    n_clicks=0
+                )
+            )
+
+    return html.Div(
+        matrix_cells,
+        style=style(
+            display="grid",
+            gridTemplateColumns=f"repeat({cols}, 1fr)",
+            gap="2px",
+            width="100%",
+            maxWidth="600px",
+            margin="0 auto"
+        )
+    )
