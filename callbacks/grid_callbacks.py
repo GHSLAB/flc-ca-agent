@@ -30,60 +30,100 @@ def register_grid_callbacks(app):
         return pathOptions
 
     @app.callback(
-        Output("grid-layer", "children"),
+        [
+            Output("grid-layer", "children"),
+            Output("sim-step-store", "data"),
+            Output("step-display", "children")
+        ],
         [
             Input("grid-col", "value"),
             Input("grid-row", "value"),
-            Input("generate-grid", "nClicks")
+            Input("generate-grid", "nClicks"),
+            Input("sim-interval", "n_intervals")
         ],
         [
             State("random-seed", "value"),
-            State("random-density", "value")
+            State("random-density", "value"),
+            State("grid-matrix-data", "data"),
+            State("sim-step-store", "data")
         ]
     )
-    def update_grid_size(cols, rows, nClicks, seed, density):
+    def update_grid_size(cols, rows, gen_clicks, n_intervals, seed, density, matrix_data, current_step):
         """
-        根据滑块控制动态生成网格矩阵，并支持根据随机种子和密度生成随机方块
+        根据滑块控制动态生成网格矩阵，并支持根据随机种子和密度生成随机方块，
+        以及处理生命游戏模拟步进更新。
         """
         if cols is None or rows is None:
-            return dash.no_update
+            return dash.no_update, dash.no_update, dash.no_update
             
+        triggered_id = dash.ctx.triggered_id
+        
+        # 默认使用当前的行列重新生成配置
         configs = return_grid(rows=rows, cols=cols)
         
-        # 处理随机生成逻辑
-        triggered_id = dash.ctx.triggered_id
+        step_val = current_step if current_step is not None else 0
+        
         if triggered_id == "generate-grid":
-            # 确保密度值有效
+            step_val = 0  # 重新生成网格时，重置步数为0
             if density is None:
                 density = 0.5
                 
-            # 设置随机种子
             if seed:
                 try:
-                    # 如果输入的是数字，则转为整数作为种子
                     random.seed(int(seed))
                 except ValueError:
-                    # 否则将字符串转为哈希值作为种子
                     random.seed(seed)
             else:
-                # 每次点击如果没有种子，则重置为当前系统时间（保证随机性）
                 random.seed()
                 
-            # 为每个网格块随机生成颜色
             for config in configs:
-                # density 的概率变为红色
                 if random.random() < density:
                     config["pathOptions"]["fillColor"] = "red"
                     config["pathOptions"]["fillOpacity"] = 0.5
                 else:
                     config["pathOptions"]["fillColor"] = "transparent"
                     config["pathOptions"]["fillOpacity"] = 0.1
+                    
+        elif triggered_id == "sim-interval" and matrix_data is not None:
+            # 模拟步进
+            from core.game_of_life import GameOfLifeModel
+            # matrix_data 可能是由 html.Pre 呈现前的纯矩阵，由于目前 update_matrix_data 直接返回 matrix 数组
+            # 我们可以将 matrix_data 作为初始状态传给模型
+            model = GameOfLifeModel(parameters={"matrix": matrix_data})
+            model.setup()
+            model.step()
+            new_matrix = model.get_matrix()
+            step_val += 1
+            
+            # 将 new_matrix 的状态写回 config
+            # config 的顺序是从 min_x 到 max_x，再从 min_y 到 max_y
+            min_x, max_x = -cols // 2, cols // 2 + (cols % 2)
+            min_y, max_y = -rows // 2, rows // 2 + (rows % 2)
+            
+            idx = 0
+            for x in range(min_x, max_x):
+                for y in range(min_y, max_y):
+                    row_idx = max_y - y
+                    col_idx = x - min_x
+                    # 这里要注意矩阵行索引是否会越界
+                    if row_idx < len(new_matrix) and col_idx < len(new_matrix[0]):
+                        is_alive = new_matrix[row_idx][col_idx]
+                        if is_alive:
+                            configs[idx]["pathOptions"]["fillColor"] = "red"
+                            configs[idx]["pathOptions"]["fillOpacity"] = 0.5
+                        else:
+                            configs[idx]["pathOptions"]["fillColor"] = "transparent"
+                            configs[idx]["pathOptions"]["fillOpacity"] = 0.1
+                    idx += 1
+        elif triggered_id in ("grid-col", "grid-row"):
+             # 当修改行列数时，重置步数
+             step_val = 0
         
         all_rects = []
         for config in configs:
             all_rects.extend(create_rectangle(config))
             
-        return all_rects
+        return all_rects, step_val, f"当前步数: {step_val}"
 
     @app.callback(
         [

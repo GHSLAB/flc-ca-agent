@@ -1,22 +1,23 @@
 import feffery_leaflet_components as flc
 
-def return_axes():
+def return_axes(length=1000):
     """
     返回坐标轴和原点的配置信息
+    :param length: 坐标轴延伸的长度，默认给一个很大的值使其贯穿视野
     """
     return [
-        # X 轴 (红色) - y为0, x从 -6 到 6
+        # X 轴 (红色) - y为0, x从 -length 到 length
         {
             "type": "polyline",
-            "positions": [[0, -6], [0, 6]],
+            "positions": [[0, -length], [0, length]],
             "color": "red",
             "weight": 3,
             "dashArray": "",
         },
-        # Y 轴 (绿色) - x为0, y从 -6 到 6
+        # Y 轴 (绿色) - x为0, y从 -length 到 length
         {
             "type": "polyline",
-            "positions": [[-6, 0], [6, 0]],
+            "positions": [[-length, 0], [length, 0]],
             "color": "green",
             "weight": 3,
             "dashArray": "",

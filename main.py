@@ -58,8 +58,11 @@ app.layout = html.Div(
             [
                 fac.AntdCol(  # Panel
                     [
+                        dcc.Store(id="panel-params-cache", storage_type="local"),
                         fac.AntdSpace(
                             [
+                                fac.AntdTitle("Game of Life", level=4),
+                                fac.AntdDivider("网格参数"),
                                 fac.AntdText(
                                     "网格列数 (Columns)", style=style(fontWeight="bold")
                                 ),
@@ -118,7 +121,11 @@ app.layout = html.Div(
                                         i / 10: f"{i / 10}s" for i in range(5, 21, 5)
                                     },
                                     style=style(width="100%", paddingBottom="20px"),
-                                ),fac.AntdDivider(),
+                                ),
+                                fac.AntdButton(
+                                    "重置参数", id="reset-simulation", type="primary"
+                                ),
+                                fac.AntdDivider(),
                                 fac.AntdButton(
                                     "开始模拟", id="start-simulation", type="primary"
                                 ),
@@ -127,12 +134,14 @@ app.layout = html.Div(
                             style=style(width="calc(100% - 30px)", height="100%"),
                         )
                     ],
-                    span=4,
+                    span=5,
                     style=style(padding="15px"),
                 ),
                 fac.AntdCol(
                     [  # 缓存地图中心、缩放状态
                         dcc.Store(id="map-state-cache", storage_type="local"),
+                        dcc.Interval(id="sim-interval", interval=500, disabled=True),
+                        dcc.Store(id="sim-step-store", data=0),
                         fac.AntdButton(
                             "重置地图状态",
                             id="clear-state-cache",
@@ -142,6 +151,23 @@ app.layout = html.Div(
                                 top="10px",
                                 right="10px",
                                 zIndex=1000,
+                            ),
+                        ),
+                        html.Div(
+                            id="step-display",
+                            children="当前步数: 0",
+                            style=style(
+                                position="absolute",
+                                top="10px",
+                                left="60px",
+                                zIndex=1000,
+                                backgroundColor="rgba(255, 255, 255, 0.8)",
+                                padding="5px 10px",
+                                borderRadius="4px",
+                                fontWeight="bold",
+                                fontSize="16px",
+                                border="1px solid #ccc",
+                                pointerEvents="none",
                             ),
                         ),
                         flc.LeafletMap(
@@ -164,7 +190,7 @@ app.layout = html.Div(
                             style=style(height="100%"),
                         ),
                     ],
-                    span=12,
+                    span=14,
                 ),
                 fac.AntdCol(
                     [
@@ -187,7 +213,7 @@ app.layout = html.Div(
                             ),
                         ),
                     ],
-                    span=8,
+                    span=5,
                     style=style(padding="20px"),
                 ),
             ],
