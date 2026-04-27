@@ -30,7 +30,7 @@ def return_grid(rows=20, cols=20):
                     "pathOptions": {
                         "color": "gray",
                         "weight": 1,
-                        "dashArray": "5, 2, 5",
+                        # "dashArray": "5, 2, 5",
                         "fillColor": "transparent",
                         "fillOpacity": 0.1,
                         "className": "grid-hover-style"

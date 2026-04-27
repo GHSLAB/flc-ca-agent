@@ -12,7 +12,7 @@ def register_map_callbacks(app):
         """
         更新显示当前地图缩放和中心点
         """
-        return f"当前缩放级别: {zoom}, 当前中心: {center}"
+        return f"当前缩放级别: {zoom}, \n当前中心: {center}"
 
     @app.callback(
         [
